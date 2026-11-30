@@ -66,7 +66,7 @@ Company interview structures, answer keys and product frameworks are drafts. Tea
 1. ~~Split the app into separate files~~ (done)
 2. ~~Backend with our own AI API key so the interviewer runs outside Claude~~ (done)
 3. ~~Tests for the roadmap math and the "correctness first" ready rule~~ (done: `npm test`)
-4. Development write-up: architecture, design choices, what's left
+4. ~~Development write-up~~ (done: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md))
 
 ## Team
 
