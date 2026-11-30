@@ -22,7 +22,14 @@ Built by Team 09 (BVYHA Collective) for CS 175: Entrepreneurship in Computing at
 
 ## How to run
 
-The current version is a single static page: open `index.html` in a browser.
+The app is a static site: open `index.html` in a browser (or serve the folder, e.g. `npx serve .`).
+
+| File | Purpose |
+|---|---|
+| `index.html` | Page structure |
+| `styles.css` | Styles (brand colors, layout) |
+| `js/data.js` | Company interview structures, roles and question banks with answer keys. Edit this to add companies or questions. |
+| `js/app.js` | App logic: roadmap, practice flow, AI calls, grading rule, readiness, streak, voice |
 
 - The roadmap, timer, readiness tracker and streak work anywhere.
 - The AI interviewer, voice input and read-aloud use Claude's artifact capabilities, so they only run in the hosted demo. Running the AI outside Claude (with our own API key and a small backend) is on the roadmap below.
@@ -33,7 +40,7 @@ Company interview structures, answer keys and product frameworks are drafts. Tea
 
 ## Roadmap
 
-1. Split the app into separate HTML, CSS, JS and data files so teammates can edit company data without touching code
+1. ~~Split the app into separate files~~ (done)
 2. Backend with our own AI API key so the interviewer runs outside Claude
 3. Tests for the roadmap math and the "correctness first" ready rule
 4. Development write-up: architecture, design choices, what's left
