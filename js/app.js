@@ -1,6 +1,6 @@
 // AI Interview Coach app logic: roadmap, practice, feedback, readiness, streak, voice.
 {
-const { DRAFT, COMPANIES, ROLES, BANK } = window;
+const { DRAFT, COMPANIES, ROLES, BANK, Prompts } = window;
 const $ = id => document.getElementById(id);
 const st = { company:"IBM", role:"SWE intern", date:"", jd:"", round:null, bank:"technical", item:null, items:[], used:{technical:[],data:[],ml:[],product:[],behavioral:[]}, history:[], ready:{}, log:{done:[]} };
 const cap = n => (window.claude && window.claude.use) ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
@@ -105,18 +105,27 @@ function startRound(r, item){
   show("s3"); startTimer(); $("answer").focus({preventScroll:true});
 }
 
-async function ask(prompt, json){
+// One entry point for every AI call. In the Claude-hosted demo it uses Claude directly;
+// anywhere else it calls our own backend (server.js), which holds the API key.
+async function ai(kind, params){
+  const spec = Prompts.SPEC[kind];
   await sampleReady;
-  if (!sample) throw {code:"unavailable", message:"The AI interviewer runs when this page is opened in Claude."};
-  if (json) return await sample.json(prompt, {modelTier:"default", cache:false});
-  const r = await sample(prompt, {modelTier:"quick", cache:false}); return r.text.trim();
+  if (sample) {
+    const prompt = Prompts[kind](params);
+    if (spec.json) return await sample.json(prompt, {modelTier:spec.tier, cache:false});
+    const r = await sample(prompt, {modelTier:spec.tier, cache:false}); return r.text.trim();
+  }
+  if (!/^https?:/.test(location.protocol)) throw {code:"unavailable", message:"Run the app with `npm start` (see README) to use the AI interviewer."};
+  const res = await fetch("api/ai", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({kind, params})});
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw {code:body.code || (res.status === 429 ? "rate_limited" : "server_error"), message:body.message};
+  return spec.json ? body.json : String(body.text || "").trim();
 }
 function errMsg(e){ return e && e.code === "rate_limited" ? "Too many requests right now. Wait a minute and try again." : (e && e.message) || "Something went wrong. Try again."; }
-const jdCtx = () => st.jd ? `\nThe candidate's job description (use it to make the question realistic):\n"""${st.jd.slice(0, 3000)}"""` : "";
 
-async function newQuestion(btn, prompt, makeItem){
+async function newQuestion(btn, kind, params, makeItem){
   const label = btn.textContent; btn.disabled = true; btn.textContent = "Writing a question…"; $("err3").textContent = "";
-  try { const q = await ask(prompt); startRound(st.round, makeItem(q.replace(/^["']|["']$/g, ""))); }
+  try { const q = await ai(kind, params); startRound(st.round, makeItem(q.replace(/^["']|["']$/g, ""))); }
   catch(e) { $("err3").textContent = errMsg(e); show("s3"); }
   btn.disabled = false; btn.textContent = label;
 }
@@ -127,10 +136,7 @@ async function submitAnswer(){
   clearInterval(timerId);
   $("err3").textContent = ""; $("submitBtn").disabled = true; $("submitBtn").textContent = "Interviewer is thinking…";
   try {
-    const q = await ask(`You are a realistic ${st.company === "Other company" ? "" : st.company + " "}interviewer running a ${st.round.type} for a ${st.role} candidate (a college student).${jdCtx()}
-Question asked: "${st.item.q}"
-Candidate's answer: """${a}"""
-Ask exactly ONE short follow-up question (max 30 words) that probes the vaguest, weakest or most interesting part of their answer, the way a real interviewer would. Return only the question, no preamble.`);
+    const q = await ai("followUp", {company:st.company, roundType:st.round.type, role:st.role, jd:st.jd, question:st.item.q, answer:a});
     $("followQ").textContent = q; $("followWrap").hidden = false; $("answer2").focus();
   } catch(e) { $("err3").textContent = errMsg(e); $("submitBtn").disabled = false; }
   $("submitBtn").textContent = "Submit answer";
@@ -141,21 +147,8 @@ async function getFeedback(){
   if (a2.length < 5) { $("err3").textContent = "Reply to the follow-up first."; return; }
   $("err3").textContent = ""; $("feedbackBtn").disabled = true; $("feedbackBtn").textContent = "Checking your answer…";
   const tech = st.bank !== "behavioral", prod = st.bank === "product", hasKey = Array.isArray(st.item.key) && st.item.key.length;
-  const keyList = hasKey ? st.item.key.map(k => "- " + k).join("\n") : "";
-  const rubric = !tech ? `This is a BEHAVIORAL question. Use correctness 0-4 for STAR completeness (Situation, Task, Action, Result with a concrete outcome). List missing STAR parts in "missed".`
-    : !hasKey ? `This is a ${prod ? "PRODUCT SENSE" : "TECHNICAL"} question written from the candidate's job description. There is NO reviewed answer key yet: grade correctness from well-established knowledge, list gaps in "missed", and set confidence to "low".`
-    : prod ? `This is a PRODUCT SENSE question. There is no single right answer: grade CORRECTNESS 0-4 as how well the answer covers this reviewed framework:\n${keyList}\nList framework steps the candidate skipped or handled weakly in "missed".`
-    : `This is a TECHNICAL question. Grade CORRECTNESS strictly against this reviewed answer key, not against your own opinion:\n${keyList}\ncorrectness 0-4 = how many key points are covered correctly, minus anything stated that is factually wrong. List key points the candidate missed or got wrong in "missed", worded like the key.`;
   try {
-    const f = await ask(`You grade mock interview answers for college students. Be honest and specific; never inflate scores.
-Company: ${st.company}. Round: ${st.round.type}. Role: ${st.role}.
-Question: "${st.item.q}"
-Answer: """${a1}"""
-Follow-up: "${fq}"
-Reply: """${a2}"""
-${rubric}
-Return JSON only, with this shape:
-{"correctness":0-4,"correctness_note":"one sentence","clarity":0-4,"clarity_note":"one sentence","reasoning":0-4,"reasoning_note":"one sentence","missed":["..."],"quote":"a short exact quote from their answer that most needs work","one_fix":"the single most useful change, one sentence","confidence":"high or low (low if you cannot verify correctness against the key)"}`, true);
+    const f = await ai("feedback", {company:st.company, roundType:st.round.type, role:st.role, bank:st.bank, key:hasKey ? st.item.key : [], question:st.item.q, answer:a1, followUp:fq, reply:a2});
     renderFeedback(f, tech, prod, tech && !hasKey);
   } catch(e) { $("err3").textContent = errMsg(e); }
   $("feedbackBtn").disabled = false; $("feedbackBtn").textContent = "Get feedback";
@@ -203,11 +196,11 @@ $("speakQ").addEventListener("click", () => say($("question").textContent));
 $("speakF").addEventListener("click", () => say($("followQ").textContent));
 $("jdBtn").addEventListener("click", () => {
   const tech = st.round.kind === "technical";
-  newQuestion($("jdBtn"), `Write ONE realistic ${tech ? ROLES[st.role].label : "behavioral"} interview question for a ${st.role} candidate, based on this job description. Return only the question.\n"""${st.jd.slice(0, 3000)}"""`, q => ({q, key:null}));
+  newQuestion($("jdBtn"), "jdQuestion", {role:st.role, label:tech ? ROLES[st.role].label : "behavioral", jd:st.jd}, q => ({q, key:null}));
 });
 $("weakBtn").addEventListener("click", () => {
   const tech = st.bank !== "behavioral", missed = st.missed.slice();
-  newQuestion($("weakBtn"), `Write ONE new interview question (different wording from "${st.item.q}") that specifically tests these weak spots of a ${st.role} candidate: ${missed.join("; ")}. ${tech ? "It should be answerable by covering exactly those points." : "It should be a behavioral question that forces a complete STAR answer."} Return only the question.`,
+  newQuestion($("weakBtn"), "weakQuestion", {role:st.role, question:st.item.q, missed, tech},
     q => tech && Array.isArray(st.item.key) && st.item.key.length ? {q, key:missed} : {q});
 });
 }

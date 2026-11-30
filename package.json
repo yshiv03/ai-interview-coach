@@ -1,0 +1,13 @@
+{
+  "name": "ai-interview-coach",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Company-specific interview prep: roadmap, AI practice rounds and feedback checked against reviewed answer keys.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

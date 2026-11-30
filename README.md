@@ -22,17 +22,36 @@ Built by Team 09 (BVYHA Collective) for CS 175: Entrepreneurship in Computing at
 
 ## How to run
 
-The app is a static site: open `index.html` in a browser (or serve the folder, e.g. `npx serve .`).
+**Hosted demo:** open the live demo link above. It runs inside Claude, so no setup or API key is needed.
+
+**Run it yourself** (Node 18+, no packages to install):
+
+```bash
+cp .env.example .env        # then put your Anthropic API key in .env
+npm start                   # opens on http://localhost:3000
+```
+
+Without a key, the roadmap, timer, readiness tracker and streak still work, and the AI features show a setup message. Voice input and read-aloud only work in the hosted demo.
 
 | File | Purpose |
 |---|---|
 | `index.html` | Page structure |
 | `styles.css` | Styles (brand colors, layout) |
 | `js/data.js` | Company interview structures, roles and question banks with answer keys. Edit this to add companies or questions. |
-| `js/app.js` | App logic: roadmap, practice flow, AI calls, grading rule, readiness, streak, voice |
+| `js/prompts.js` | Every prompt sent to the AI, shared by the browser and the server |
+| `js/app.js` | App logic: roadmap, practice flow, grading rule, readiness, streak, voice |
+| `server.js` | Backend: serves the app and `POST /api/ai`, which calls the Anthropic API with the server's key, with input size limits and a per-IP rate limit |
 
-- The roadmap, timer, readiness tracker and streak work anywhere.
-- The AI interviewer, voice input and read-aloud use Claude's artifact capabilities, so they only run in the hosted demo. Running the AI outside Claude (with our own API key and a small backend) is on the roadmap below.
+## How the AI is used
+
+| Call | Model tier | What it does |
+|---|---|---|
+| `followUp` | quick | One follow-up question based on the candidate's answer |
+| `feedback` | default | Scores correctness against the reviewed answer key (or STAR / product framework), clarity and reasoning; returns JSON |
+| `weakQuestion` | quick | New question targeting the points the candidate missed |
+| `jdQuestion` | quick | New question from the job description (always flagged for human review) |
+
+The "ready" decision is made in code, not by the AI: an answer is ready only if correctness, clarity and reasoning are each at least 3/4, so a confident but wrong answer can never pass.
 
 ## Data status
 
@@ -41,7 +60,7 @@ Company interview structures, answer keys and product frameworks are drafts. Tea
 ## Roadmap
 
 1. ~~Split the app into separate files~~ (done)
-2. Backend with our own AI API key so the interviewer runs outside Claude
+2. ~~Backend with our own AI API key so the interviewer runs outside Claude~~ (done)
 3. Tests for the roadmap math and the "correctness first" ready rule
 4. Development write-up: architecture, design choices, what's left
 
