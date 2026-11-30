@@ -1,6 +1,6 @@
 // AI Interview Coach app logic: roadmap, practice, feedback, readiness, streak, voice.
 {
-const { DRAFT, COMPANIES, ROLES, BANK, Prompts } = window;
+const { DRAFT, COMPANIES, ROLES, BANK, Prompts, Core } = window;
 const $ = id => document.getElementById(id);
 const st = { company:"IBM", role:"SWE intern", date:"", jd:"", round:null, bank:"technical", item:null, items:[], used:{technical:[],data:[],ml:[],product:[],behavioral:[]}, history:[], ready:{}, log:{done:[]} };
 const cap = n => (window.claude && window.claude.use) ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
@@ -25,7 +25,7 @@ $("company").innerHTML = Object.keys(COMPANIES).map(c => `<option>${c}</option>`
 $("role").innerHTML = Object.keys(ROLES).map(r => `<option>${r}</option>`).join("");
 const d0 = new Date(); d0.setDate(d0.getDate() + 21); $("date").value = d0.toISOString().slice(0,10);
 
-function daysUntil(v){ const t = new Date(v + "T09:00:00"); const n = new Date(); n.setHours(0,0,0,0); return Math.round((t - n) / 86400000); }
+const daysUntil = v => Core.daysUntil(v);
 function show(id){ $(id).hidden = false; $(id).scrollIntoView({behavior:"smooth", block:"start"}); }
 const esc = x => String(x).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 
@@ -40,16 +40,7 @@ function buildRoadmap(){
   const rounds = COMPANIES[st.company].rounds, generic = COMPANIES[st.company].generic;
   $("days").textContent = n;
   $("daysText").textContent = (n === 1 ? "day" : "days") + " until your " + (generic ? "" : st.company + " ") + st.role + " interview";
-  const learn = Math.max(1, Math.round(n * 0.1)), mock = Math.max(1, Math.round(n * 0.15));
-  const per = Math.max(1, Math.floor((n - learn - mock) / rounds.length));
-  const items = [{from:1, to:Math.min(n, learn), title:"Learn the process", sub:(generic ? "Map the " : "Map " + st.company + "'s ") + rounds.length + " rounds and what each one tests.", r:null}];
-  let day = learn + 1;
-  rounds.forEach((r, i) => {
-    const to = Math.min(n, i === rounds.length - 1 ? n - mock : day + per - 1);
-    if (day <= n) items.push({from:day, to:Math.max(day, to), title:r.type, sub:r.kind === "technical" ? ({technical:"Data structures, complexity, explaining tradeoffs out loud.", data:"Statistics, experiments and SQL-style reasoning, out loud.", ml:"ML fundamentals: overfitting, metrics, training and evaluation.", product:"Product sense: users, problems, prioritization and metrics."})[ROLES[st.role].tech] : "STAR stories with clear, measurable results.", r});
-    day = to + 1;
-  });
-  if (day <= n) items.push({from:day, to:n, title:"Full mock rounds", sub:"Mixed timed practice, then retry your weakest criteria.", r:{type:"Mixed mock round", kind:"technical"}});
+  const items = Core.buildPlan({n, rounds, company:st.company, generic, tech:ROLES[st.role].tech});
   st.items = items;
   renderPlan();
   $("structNote").textContent = generic ? "General structure that fits most internship processes. Pick a specific company for its own rounds." : st.company + DRAFT;
@@ -61,12 +52,7 @@ function badge(type){
   if (!r) return `<span class="badge new">Not started</span>`;
   return r.ready ? `<span class="badge ok">Ready</span>` : `<span class="badge no">Not ready · ${r.tries} ${r.tries === 1 ? "try" : "tries"}</span>`;
 }
-function streak(){
-  const set = new Set(st.log.done || []); let c = 0; const d = new Date();
-  if (!set.has(today())) d.setDate(d.getDate() - 1);
-  while (set.has(d.toISOString().slice(0,10))) { c++; d.setDate(d.getDate() - 1); }
-  return c;
-}
+const streak = () => Core.streakCount(st.log.done, today());
 function renderPlan(){
   const items = st.items, practice = items.filter(it => it.r);
   const done = practice.filter(it => st.ready[it.r.type] && st.ready[it.r.type].ready).length;
@@ -154,7 +140,7 @@ async function getFeedback(){
   $("feedbackBtn").disabled = false; $("feedbackBtn").textContent = "Get feedback";
 }
 
-function clamp4(x){ x = Math.round(Number(x)); return isFinite(x) ? Math.max(0, Math.min(4, x)) : 0; }
+const clamp4 = Core.clamp4;
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
 function renderFeedback(f, tech, prod, noKey){
@@ -168,7 +154,7 @@ function renderFeedback(f, tech, prod, noKey){
   if (st.missed.length) { mw.append(el("p", null, prod ? "Framework steps to strengthen:" : tech ? (noKey ? "Gaps:" : "Missed from the answer key:") : "Missing:")); const ul = el("ul", "miss"); st.missed.forEach(m => ul.append(el("li", null, m))); mw.append(ul); }
   if (f.quote) { const b = el("div", "bubble"); b.append(el("small", null, "Work on this line"), el("span", null, "“" + String(f.quote) + "”")); mw.append(b); }
   // Correctness first: a confident but wrong answer can never be marked ready, whatever its clarity.
-  const ready = c >= 3 && cl >= 3 && rs >= 3;
+  const ready = Core.isReady(c, cl, rs);
   $("status").replaceChildren(el("div", "status " + (ready ? "yes" : "no"), ready ? "Status: ready for this round" : "Status: not ready yet. " + String(f.one_fix || "")));
   $("flag").replaceChildren();
   if (noKey) $("flag").append(el("div", "flag", "Flagged for human review: this question came from your job description and has no reviewed answer key yet, so a reviewer will check the grading."));

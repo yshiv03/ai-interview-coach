@@ -18,7 +18,7 @@ const MODELS = {
 };
 const RATE = { windowMs: 10 * 60 * 1000, max: Number(process.env.RATE_LIMIT) || 40 };
 const ROOT = __dirname;
-const STATIC = new Set(["/index.html", "/styles.css", "/js/app.js", "/js/data.js", "/js/prompts.js"]);
+const STATIC = new Set(["/index.html", "/styles.css", "/js/app.js", "/js/data.js", "/js/prompts.js", "/js/core.js"]);
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8" };
 
 // Minimal .env loader so `npm start` works without extra packages.

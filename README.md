@@ -31,6 +31,8 @@ cp .env.example .env        # then put your Anthropic API key in .env
 npm start                   # opens on http://localhost:3000
 ```
 
+Run the tests with `npm test`.
+
 Without a key, the roadmap, timer, readiness tracker and streak still work, and the AI features show a setup message. Voice input and read-aloud only work in the hosted demo.
 
 | File | Purpose |
@@ -39,7 +41,9 @@ Without a key, the roadmap, timer, readiness tracker and streak still work, and 
 | `styles.css` | Styles (brand colors, layout) |
 | `js/data.js` | Company interview structures, roles and question banks with answer keys. Edit this to add companies or questions. |
 | `js/prompts.js` | Every prompt sent to the AI, shared by the browser and the server |
+| `js/core.js` | Pure logic with no DOM: roadmap math, the ready rule, streaks. Unit tested. |
 | `js/app.js` | App logic: roadmap, practice flow, grading rule, readiness, streak, voice |
+| `test/` | Unit tests for the core logic and the server (`npm test`, no packages needed) |
 | `server.js` | Backend: serves the app and `POST /api/ai`, which calls the Anthropic API with the server's key, with input size limits and a per-IP rate limit |
 
 ## How the AI is used
@@ -61,7 +65,7 @@ Company interview structures, answer keys and product frameworks are drafts. Tea
 
 1. ~~Split the app into separate files~~ (done)
 2. ~~Backend with our own AI API key so the interviewer runs outside Claude~~ (done)
-3. Tests for the roadmap math and the "correctness first" ready rule
+3. ~~Tests for the roadmap math and the "correctness first" ready rule~~ (done: `npm test`)
 4. Development write-up: architecture, design choices, what's left
 
 ## Team
