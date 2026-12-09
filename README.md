@@ -7,6 +7,7 @@ AI Interview Coach helps CS students prepare for a specific internship or entry-
 Built by Team 09 (BVYHA Collective) for CS 175: Entrepreneurship in Computing at UC Riverside, Fall 2026.
 
 - **Live demo Website:** https://claude.ai/artifact/XGMvgZ3nNfbwPAx6WWd8gX
+-  **Google form sign up here:** https://claude.ai/artifact/XGMvgZ3nNfbwPAx6WWd8gX
 
 ## Features
 
