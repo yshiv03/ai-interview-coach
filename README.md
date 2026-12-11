@@ -7,6 +7,8 @@ AI Interview Coach helps CS students prepare for an internship or entry level in
 
 
 - **Live demo Website:** https://claude.ai/artifact/XGMvgZ3nNfbwPAx6WWd8gX
+- **Share your interview experience:** https://docs.google.com/forms/d/1i-VuSWCuPFEhQUhiM5bnI3fLscD_G312O_xivcyAi7c/edit
+- **Join the waitlist:** https://docs.google.com/forms/d/1VymxF1sFQH-tFDlQH_T1QaKkGsLaEluS5rt9va4bA8A/edit
 
 ## Features
 
