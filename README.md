@@ -3,7 +3,7 @@
 **Know exactly what's coming in your interview.**
 By: Yuvika Shiv, Brandon Nguyen, Vincent Nguyen, Heli Vaghasia and Andrew Do.
 
-AI Interview Coach helps CS students prepare for a specific internship or entry-level interview. Pick a company, role and interview date, and it builds a day-by-day roadmap from that company's interview structure, runs practice rounds with an AI interviewer that asks follow-ups, and grades answers against reviewed answer keys, so a confident wrong answer never scores as "ready."
+AI Interview Coach helps CS students prepare for an internship or entry level interview. Pick a company, role and interview date, and it builds a day-by-day roadmap from that company's interview structure, runs practice rounds with an AI interviewer that asks follow-up questions, and grades answers against reviewed answer keys and gives you a score, the correct answer and what you are weak on and should work on. 
 
 
 - **Live demo Website:** https://claude.ai/artifact/XGMvgZ3nNfbwPAx6WWd8gX
